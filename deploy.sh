@@ -45,7 +45,7 @@ echo "== 2/4 Preparing $DEST on the server"
 
 echo "== 3/4 Uploading code"
 rsync -az --delete -e "ssh -i $KEY -o IdentitiesOnly=yes" \
-  --exclude data/ --exclude backup-original/ --exclude deploy.env --exclude '__pycache__/' --exclude .git/ --exclude .DS_Store \
+  --exclude data/ --exclude backup-original/ --exclude deploy.env --exclude extension-setup.txt --exclude extension/ --exclude '__pycache__/' --exclude .git/ --exclude .DS_Store \
   ./ "$HOST:$DEST/"
 "${SSH[@]}" "chmod 600 $DEST/.env"
 

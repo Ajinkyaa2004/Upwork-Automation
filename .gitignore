@@ -1,7 +1,14 @@
+# Secrets: never commit
 .env
+.env.*
+!.env.example
 deploy.env
+extension-setup.txt
+
+# Local data and build artifacts
 data/
 backup-original/
 __pycache__/
 *.pyc
+*.log
 .DS_Store
