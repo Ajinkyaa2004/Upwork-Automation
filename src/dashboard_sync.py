@@ -11,7 +11,7 @@ from .poller import _is_own
 from .upwork_client import upwork
 
 last_sync_at = 0.0
-MAX_SUMMARIES_PER_CYCLE = 20
+MAX_SUMMARIES_PER_CYCLE = 6   # per minute-cycle; stays well under Groq's per-minute limits
 
 
 def _sender(node):
@@ -55,23 +55,33 @@ def sync_room(db, inbox, tenant, node):
     db.merge(room)
 
 
+_pause_summaries_until = 0.0
+
+
 def summarize_pending(db, limit=MAX_SUMMARIES_PER_CYCLE):
+    global _pause_summaries_until
     done = 0
+    if time.time() < _pause_summaries_until:
+        return 0
     rooms = db.query(Room).filter(Room.message_count > 0).order_by(Room.last_message_at.desc()).all()
     for room in rooms:
         if done >= limit:
             break
         msgs = (db.query(Message).filter(Message.room_id == room.room_id)
-                .order_by(Message.created_at.desc()).limit(40).all())
+                .order_by(Message.created_at.desc()).limit(25).all())
         if not msgs or (msgs[0].story_id == room.summary_story_id
                         and room.summary_version == SUMMARY_VERSION):
             continue
         transcript = "\n".join(
             f"{'IFA (' + config.OWN_NAME + ')' if m.is_own else (m.sender or 'Them')}: {m.text}"
-            for m in reversed(msgs))[-12000:]
+            for m in reversed(msgs))[-6000:]
         try:
             s = summarize_conversation(room.contact or room.name, room.topic, transcript, room.inbox)
         except Exception as e:
+            if "rate_limit" in str(e) or "429" in str(e):
+                _pause_summaries_until = time.time() + 15 * 60
+                print("[dashboard] Groq rate limit reached; pausing AI summaries for 15 minutes")
+                break
             print(f"[dashboard] summary failed for {room.room_id}: {str(e)[:200]}")
             continue
         for k in ("stage", "summary", "next_step", "budget", "timeline", "skills", "action_items"):
