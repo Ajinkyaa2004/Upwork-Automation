@@ -9,3 +9,8 @@ __pycache__/
 render.yaml
 deploy.sh
 deploy.env
+extension/
+deploy/
+diagnose.sh
+extension-setup.txt
+go-live.sh

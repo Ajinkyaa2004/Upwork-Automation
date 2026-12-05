@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Upwork Draft Assistant</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; width: 340px; padding: 14px; margin: 0 auto; }
+    h2 { font-size: 16px; margin: 0 0 12px; }
+    label { display: block; margin: 10px 0 4px; font-weight: 600; }
+    input { width: 100%; box-sizing: border-box; padding: 7px; border: 1px solid #ccc; border-radius: 6px; }
+    button { margin-top: 14px; padding: 8px 14px; border: 0; border-radius: 6px; background: #14a800; color: #fff; cursor: pointer; }
+    #status { margin-top: 12px; min-height: 18px; }
+    p.note { color: #555; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h2>Upwork Draft Assistant</h2>
+  <label for="serverUrl">Server address</label>
+  <input id="serverUrl" placeholder="https://upwork-agent.example.com">
+  <label for="apiKey">Access key</label>
+  <input id="apiKey" type="password">
+  <button id="save">Save and test</button>
+  <div id="status"></div>
+  <p class="note">Open any Upwork chat: the prepared reply appears in the message box. Nothing is sent until you click Send.</p>
+  <script src="options.js"></script>
+</body>
+</html>

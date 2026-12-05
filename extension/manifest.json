@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "Upwork Draft Assistant",
+  "version": "1.1.0",
+  "description": "Fills the Upwork reply box with an AI-prepared draft when you open a chat. Never sends anything.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.upwork.com/*",
+    "https://*.insightfusionanalytics.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.upwork.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_title": "Upwork Draft Assistant",
+    "default_popup": "options.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

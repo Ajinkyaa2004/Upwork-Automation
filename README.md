@@ -15,20 +15,22 @@
 
 ## 🎯 Overview
 
-The Upwork Message Draft Agent watches your Upwork inbox, writes a professional reply to every new client message using a Groq-hosted LLM, and sends that draft to Telegram for review. **Nothing is ever sent to a client until you tap Approve.**
+The Upwork Message Draft Agent watches your Upwork inbox, writes a reply to every new message using a Groq-hosted LLM, and puts that draft straight into the Upwork message box (via a small Chrome extension) when you open the chat. **Nothing is ever sent automatically: you review it and click Send yourself.**
 
-The goal is speed without losing control: by the time someone logs in to Upwork and opens a new chat, a ready-to-send reply is already waiting in Telegram.
+The goal is speed without losing control: by the time someone logs in to Upwork and opens a new chat, a ready-to-send reply is already waiting in the message box.
 
 ### ✨ Why This Agent?
 
 | Feature | Description |
 |---|---|
 | ⚡ **Fast drafts** | New unread messages are picked up within ~30 seconds and drafted in a few seconds |
-| 🧑‍⚖️ **Human-in-the-loop** | Every reply needs an explicit Approve tap before it reaches Upwork |
+| 🧑‍⚖️ **Human-in-the-loop** | Drafts only fill the message box; a person always clicks Send |
+| 🧩 **Chrome extension** | The draft is already in the reply box when the chat opens |
+| ✍️ **Human tone** | Short, plain replies written as the account owner, with AI phrasing stripped out |
 | 🧠 **Context-aware** | Drafts use the last few messages of the conversation, not just the latest one |
 | 🔁 **No duplicates** | Each client message gets exactly one draft, even across restarts |
 | 🛡️ **Self-healing** | API errors are logged and retried on the next cycle instead of crashing the agent |
-| 📱 **Works anywhere** | Approve or reject from the Telegram app on phone or desktop |
+| 🔔 **Telegram heads-up** | Optional notification when a new draft is ready |
 
 * * *
 
@@ -41,7 +43,7 @@ cp .env.example .env        # fill in your keys
 docker compose up -d --build
 ```
 
-Then send `/test` to your bot in Telegram.
+Then install the Chrome extension: see **[extension/INSTALL.md](extension/INSTALL.md)**.
 
 **[Installation](#-installation) | [Configuration](#️-configuration) | [Deployment](#-deployment)**
 
@@ -133,10 +135,10 @@ flowchart LR
     U[Upwork Inbox] -->|GraphQL poll every 30s| P[Poller]
     P -->|unread message + history| L[Groq LLM]
     L -->|draft reply| D[(SQLite)]
-    D --> T[Telegram Bot]
-    T -->|Approve / Reject| You((You))
-    You -->|Approve| T
-    T -->|createRoomStoryV2| U
+    D -->|draft API| E[Chrome Extension]
+    E -->|fills reply box| C[Upwork Chat]
+    C -->|you click Send| U
+    D -.->|optional heads-up| T[Telegram]
 ```
 
 ### Design Decisions
@@ -236,8 +238,13 @@ DATABASE_PATH=data/agent.db
 |---|---|---|
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | Any chat model available on your Groq account |
 | `POLL_INTERVAL_SECONDS` | `120` | How often Upwork is checked. 30 stays well within Upwork's API rate limit |
+| `PUBLIC_BASE_URL` | none | HTTPS address of the server (Upwork login + extension) |
+| `AGENT_API_KEY` | none | Shared secret entered in the extension |
+| `UPWORK_REDIRECT_URI` | `<PUBLIC_BASE_URL>/upwork/callback` | Callback URL registered on the Upwork key |
+| `UPWORK_TENANT_ID` | none | Upwork organization whose inbox is read |
+| `OWN_NAME` | `Anmol Pathak` | Display name of the account owner; replies are written as this person |
+| `DRAFT_DELIVERY` | `extension` | `extension` (fill chat box) or `telegram` (approve in Telegram) |
 | `DATABASE_PATH` | `data/agent.db` | SQLite file location |
-| `HEALTH_PORT` | `8000` | Internal health check port |
 
 * * *
 
@@ -276,17 +283,23 @@ Within about 30 seconds a draft arrives in Telegram, showing the client's messag
 ```
 Upwork-Automation/
 ├── src/
-│   ├── main.py            # Entry point: health server, poller thread, Telegram bot
+│   ├── main.py            # Entry point: web server, poller thread, Telegram bot
 │   ├── config.py          # Environment variable loading
-│   ├── upwork_client.py   # OAuth2 + GraphQL client (rooms, stories, send)
+│   ├── upwork_client.py   # OAuth2 login + token refresh, GraphQL (rooms, messages)
 │   ├── poller.py          # Polling loop, dedup, draft creation
-│   ├── llm.py             # Groq draft generation
-│   ├── telegram_bot.py    # Bot commands, notifications, Approve/Reject handling
+│   ├── llm.py             # Groq draft generation + human-tone clean-up
+│   ├── web.py             # Health check, Upwork login pages, draft API for the extension
+│   ├── telegram_bot.py    # Optional Telegram notifications and /test
 │   └── db.py              # SQLAlchemy Draft model
-├── data/                  # SQLite database (created at runtime, git-ignored)
+├── extension/             # Chrome extension (see extension/INSTALL.md)
+├── deploy/                # nginx site template
 ├── Dockerfile
 ├── docker-compose.yml
-├── deploy.sh              # One-command deploy to a Linux server over SSH
+├── deploy.sh              # Upload + build + start on the server
+├── go-live.sh             # One-time: settings, HTTPS site, setup file
+├── diagnose.sh            # Read-only health check of the live agent
+├── show-drafts.sh         # Latest drafts next to the messages they answer
+├── reset-drafts.sh        # Clear unsent drafts so they're rewritten
 ├── requirements.txt
 └── .env.example
 ```

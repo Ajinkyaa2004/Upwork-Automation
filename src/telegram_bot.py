@@ -19,9 +19,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def test_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Generate a sample draft and send it with Approve/Reject buttons."""
-    fake_client_message = "Hi, I saw your profile and I'm interested in your services. Can you help me with a data analytics project?"
+    fake_client_message = "Hi Anmol, thanks for considering my proposal. Could we schedule a short call this week to discuss the project scope?"
     fake_history = []
-    draft_text = generate_draft(fake_client_message, fake_history)
+    draft_text = generate_draft(fake_client_message, "", sender_name="Test Freelancer", topic="Test job post")
 
     db = SessionLocal()
     try:
@@ -108,33 +108,40 @@ def send_draft_notification(draft: Draft):
         print("[TELEGRAM] Token or Chat ID missing — skipping notification")
         return
 
-    keyboard = [
-        [
-            InlineKeyboardButton("✅ Approve & Send", callback_data=f"approve_{draft.id}"),
-            InlineKeyboardButton("❌ Reject", callback_data=f"reject_{draft.id}"),
-        ]
-    ]
-    reply_markup = InlineKeyboardMarkup(keyboard)
     text = (
         f"📩 <b>New Upwork Draft</b>\n"
         f"Room: {html.escape(draft.room_name or draft.room_id or '')}\n\n"
         f"<b>Client:</b>\n{html.escape(draft.client_message[:400])}{'...' if len(draft.client_message) > 400 else ''}\n\n"
         f"<b>Draft reply:</b>\n{html.escape(draft.draft_text)}"
     )
-
-    url = f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}/sendMessage"
     payload = {
         "chat_id": config.TELEGRAM_CHAT_ID,
-        "text": text,
         "parse_mode": "HTML",
-        "reply_markup": reply_markup.to_dict(),
     }
+    if config.DRAFT_DELIVERY == "telegram":
+        keyboard = [
+            [
+                InlineKeyboardButton("✅ Approve & Send", callback_data=f"approve_{draft.id}"),
+                InlineKeyboardButton("❌ Reject", callback_data=f"reject_{draft.id}"),
+            ]
+        ]
+        payload["reply_markup"] = InlineKeyboardMarkup(keyboard).to_dict()
+    else:
+        # The Chrome extension puts this draft in the Upwork chat box;
+        # Telegram is just a heads-up, with no buttons that could send it.
+        text += "\n\n<i>Open this chat on Upwork in Chrome: the draft is already in the reply box.</i>"
+    payload["text"] = text
+
+    url = f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}/sendMessage"
     try:
         resp = requests.post(url, json=payload, timeout=20)
-        resp.raise_for_status()
-        print(f"[TELEGRAM] Draft #{draft.id} notification sent")
+        if resp.ok:
+            print(f"[TELEGRAM] Draft #{draft.id} notification sent")
+        else:
+            # Telegram's own description, never the URL (it contains the token).
+            print(f"[TELEGRAM] Notification not sent ({resp.status_code}): {resp.text[:200]}")
     except Exception as e:
-        print(f"[TELEGRAM] Failed to send notification: {e}")
+        print(f"[TELEGRAM] Notification not sent: {type(e).__name__}")
 
 def run_bot():
     if not config.TELEGRAM_BOT_TOKEN:
