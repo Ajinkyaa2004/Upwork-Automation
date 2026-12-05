@@ -113,14 +113,15 @@ class UpworkClient:
             self.token_expires_at = time.time() + int(token_data.get("expires_in", 86400))
             return self.access_token
 
-    def graphql(self, query: str, variables: dict = None):
+    def graphql(self, query: str, variables: dict = None, tenant: str = None):
         token = self._get_access_token()
         headers = {
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         }
-        if config.UPWORK_TENANT_ID:
-            headers["X-Upwork-API-TenantId"] = config.UPWORK_TENANT_ID
+        tenant = tenant or config.UPWORK_TENANT_ID
+        if tenant:
+            headers["X-Upwork-API-TenantId"] = tenant
 
         payload = {"query": query}
         if variables:
@@ -146,7 +147,7 @@ class UpworkClient:
         """
         return self.graphql(query)
 
-    def list_rooms(self, limit: int = 20):
+    def list_rooms(self, limit: int = 20, tenant: str = None):
         query = """
         query ListRooms($pagination: Pagination) {
           roomList(pagination: $pagination, sortOrder: DESC) {
@@ -163,7 +164,7 @@ class UpworkClient:
         }
         """
         variables = {"pagination": {"first": limit}}
-        return self.graphql(query, variables)
+        return self.graphql(query, variables, tenant=tenant)
 
     # Upwork has changed where roomStories takes its paging argument; try the
     # known shapes once and remember the one the API accepts.
@@ -195,7 +196,7 @@ class UpworkClient:
         except (TypeError, ValueError):
             return str(t or "")
 
-    def get_room_stories(self, room_id: str, limit: int = 20):
+    def get_room_stories(self, room_id: str, limit: int = 20, tenant: str = None):
         """Latest `limit` messages of a room, newest first."""
         variants = ([self._STORY_VARIANTS[self._story_variant]] if self._story_variant is not None
                     else self._STORY_VARIANTS)
@@ -207,7 +208,7 @@ class UpworkClient:
                     variables = {"filter": {"roomId_eq": room_id}}
                     if paged:
                         variables["pagination"] = {"first": 50, **({"after": after} if after else {})}
-                    data = self.graphql(query, variables)["roomStories"]
+                    data = self.graphql(query, variables, tenant=tenant)["roomStories"]
                     edges.extend(data.get("edges") or [])
                     info = data.get("pageInfo") or {}
                     if not (paged and info.get("hasNextPage") and info.get("endCursor")):

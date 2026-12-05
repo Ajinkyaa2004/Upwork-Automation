@@ -99,6 +99,14 @@ Then install the Chrome extension: see **[extension/INSTALL.md](extension/INSTAL
 
 * * *
 
+### 📊 Team Dashboard (for project managers)
+- **Overview:** who is waiting on IFA's reply (longest first), follow-ups due, client pipeline, latest activity
+- **Clients and Hiring tabs** with list and board views, filters and full-text search
+- **AI brief per conversation:** stage, summary, next step, budget, timeline, skills, open to-dos
+- **Team notes** kept on the server only, never sent to Upwork
+- Password login, read-only towards Upwork, updates within about a minute
+- Setup: `bash set-dashboard-password.sh <name>` then `bash go-live-dashboard.sh`
+
 ## 🛠️ Tech Stack
 
 ### Backend

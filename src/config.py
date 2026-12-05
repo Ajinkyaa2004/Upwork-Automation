@@ -37,4 +37,26 @@ class Config:
     # "telegram": drafts are approved and sent from Telegram.
     DRAFT_DELIVERY = (os.getenv("DRAFT_DELIVERY") or "extension").lower()
 
+# ---- Dashboard (read-only view of the Upwork inboxes for the team) ----
+def _parse_inboxes(raw, default_tenant):
+    """'clients:123,hiring:456' -> [('clients','123'), ('hiring','456')]."""
+    out = []
+    for part in (raw or "").split(","):
+        if ":" in part:
+            name, tenant = part.split(":", 1)
+            if name.strip() and tenant.strip():
+                out.append((name.strip().lower(), tenant.strip()))
+    if not out and default_tenant:
+        out = [("hiring", default_tenant)]
+    return out
+
+
+Config.DASHBOARD_HOST = (os.getenv("DASHBOARD_HOST") or "").strip().lower()
+Config.DASHBOARD_INBOXES = _parse_inboxes(os.getenv("DASHBOARD_INBOXES"), Config.UPWORK_TENANT_ID)
+# "name:pbkdf2_sha256$iterations$salt$hash,..." (see set-dashboard-password.sh)
+Config.DASHBOARD_USERS = os.getenv("DASHBOARD_USERS") or ""
+Config.SESSION_SECRET = os.getenv("SESSION_SECRET") or ""
+Config.SYNC_INTERVAL_SECONDS = max(30, int(os.getenv("SYNC_INTERVAL_SECONDS", "60")))
+Config.SYNC_ROOMS_PER_INBOX = int(os.getenv("SYNC_ROOMS_PER_INBOX", "60"))
+
 config = Config()
