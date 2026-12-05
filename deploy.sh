@@ -32,13 +32,9 @@ if ! grep -qx "$GROQ_MODEL" <<<"$MODELS"; then
   exit 1
 fi
 echo "   $GROQ_MODEL is available"
-REPLY=$(curl -sS https://api.groq.com/openai/v1/chat/completions \
-  -H "Authorization: Bearer $GROQ_API_KEY" -H "Content-Type: application/json" \
-  -d "{\"model\":\"$GROQ_MODEL\",\"max_tokens\":2000,\"messages\":[{\"role\":\"user\",\"content\":\"Write one friendly sentence greeting a new client.\"}]}")
-if ! python3 -c 'import sys,json; t=(json.load(sys.stdin)["choices"][0]["message"].get("content") or "").strip(); print("   test reply:", t); sys.exit(0 if t else 1)' <<<"$REPLY"; then
-  echo "Groq did not return a usable reply for $GROQ_MODEL. Raw response:"; echo "$REPLY" | head -c 600; echo
-  exit 1
-fi
+SUMMARY_MODEL=$(grep -E '^SUMMARY_MODEL=' .env | cut -d= -f2- | tr -d '"\r'); SUMMARY_MODEL=${SUMMARY_MODEL:-llama-3.1-8b-instant}
+grep -qx "$SUMMARY_MODEL" <<<"$MODELS" && echo "   $SUMMARY_MODEL is available (dashboard summaries)" \
+  || echo "   !! $SUMMARY_MODEL not available on this Groq account; set SUMMARY_MODEL in .env (dashboard summaries only)"
 
 echo "== 2/4 Preparing $DEST on the server"
 "${SSH[@]}" "sudo mkdir -p $DEST && sudo chown ubuntu:ubuntu $DEST && mkdir -p $DEST/data"

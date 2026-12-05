@@ -154,11 +154,13 @@ Return ONLY a JSON object with these keys:
                   e.g. "IFA: send phase 1 quote". Leave out anything already done.
 Use only facts from the conversation; never invent. Plain text, no markdown."""
     user = f"Job / topic: {topic or 'unknown'}\n\nConversation (oldest first):\n{transcript}"
+    model = config.SUMMARY_MODEL or config.GROQ_MODEL
     resp = client.chat.completions.create(
-        model=config.GROQ_MODEL,
+        model=model,
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
         temperature=0.2,
-        max_tokens=2000,
+        max_tokens=2000 if "gpt-oss" in model else 700,   # reasoning models need room to think
+        response_format={"type": "json_object"},
     )
     raw = (resp.choices[0].message.content or "").strip()
     m = re.search(r"\{.*\}", raw, re.S)
