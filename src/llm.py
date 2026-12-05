@@ -4,6 +4,11 @@ from .config import config
 client = Groq(api_key=config.GROQ_API_KEY)
 
 
+def _today() -> str:
+    from datetime import datetime, timedelta, timezone
+    return (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).strftime("%A, %d %B %Y (IST)")
+
+
 def _system_prompt() -> str:
     me = config.OWN_NAME
     first = me.split()[0]
@@ -26,9 +31,11 @@ cover letter:
   "leverage", "seamless", "robust", "delve", "ensure", "at your earliest
   convenience", "please don't hesitate".
 - Match their tone: if they're casual, be casual; if they write briefly, be brief.
-- Do not invent rates, dates, decisions or commitments that the conversation
-  hasn't established. If a decision is needed, say you'll review and get back
-  to them.
+- Never propose a specific date, day or time yourself. If a meeting needs
+  scheduling, ask them to share a couple of slots. Only repeat a date or time
+  if it already appears in the conversation. Today is {_today()}.
+- Do not invent rates, decisions or commitments that the conversation hasn't
+  established. If a decision is needed, say you'll review and get back to them.
 - Never mention being an AI. Output only the message text."""
 
 
@@ -106,3 +113,65 @@ def generate_draft(client_message: str, history: str = "", sender_name: str = ""
     if not text:
         raise RuntimeError(f"{config.GROQ_MODEL} returned an empty reply")
     return text
+
+
+CLIENT_STAGES = ["New lead", "In discussion", "Proposal / negotiation", "Active work",
+                 "Waiting on them", "Waiting on us", "Closed / no action"]
+HIRING_STAGES = ["New applicant", "In discussion", "Interview scheduled", "Trial / test task",
+                 "Hired", "Waiting on them", "Waiting on us", "Not moving forward"]
+SUMMARY_VERSION = 2
+
+
+def _clean_list(value, limit, size=90):
+    items = value if isinstance(value, list) else ([value] if value else [])
+    out = []
+    for it in items:
+        t = humanize(str(it or "")).strip(" .")
+        if t and t.lower() not in ("none", "n/a", "unknown", "not mentioned"):
+            out.append(t[:size])
+    return out[:limit]
+
+
+def summarize_conversation(contact: str, topic: str, transcript: str, inbox: str) -> dict:
+    """Brief for a project manager: stage, summary, next step and key facts."""
+    import json, re
+    me = config.OWN_NAME
+    hiring = inbox == "hiring"
+    side = ("a freelancer or candidate that Insight Fusion Analytics may hire" if hiring else
+            "a client (or prospective client) who may hire Insight Fusion Analytics")
+    stages = HIRING_STAGES if hiring else CLIENT_STAGES
+    system = f"""You brief Temi, the project manager at Insight Fusion Analytics (IFA), about one
+Upwork conversation between {me} (IFA) and {contact or 'the other party'}, who is {side}.
+Today is {_today()}.
+Return ONLY a JSON object with these keys:
+  "stage": exactly one of {json.dumps(stages)}
+  "summary": 2-3 plain sentences: who they are, what they want or offer, where things stand now.
+  "next_step": one short sentence: the most useful next action and who owns it (IFA/Anmol/Temi or them).
+  "budget": the budget, rate or price discussed, as short text (e.g. "$1,500 fixed", "$25/hr"), or "".
+  "timeline": deadlines, start dates or scheduled calls mentioned, as short text, or "".
+  "skills": up to 5 short tools/skills/tech the work involves, as a list of strings.
+  "action_items": up to 4 open to-dos still pending, each a short line starting with the owner,
+                  e.g. "IFA: send phase 1 quote". Leave out anything already done.
+Use only facts from the conversation; never invent. Plain text, no markdown."""
+    user = f"Job / topic: {topic or 'unknown'}\n\nConversation (oldest first):\n{transcript}"
+    resp = client.chat.completions.create(
+        model=config.GROQ_MODEL,
+        messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        temperature=0.2,
+        max_tokens=2000,
+    )
+    raw = (resp.choices[0].message.content or "").strip()
+    m = re.search(r"\{.*\}", raw, re.S)
+    data = json.loads(m.group(0)) if m else {}
+    stage = str(data.get("stage") or "").strip()
+    match = next((x for x in stages if x.lower() == stage.lower()), None)
+    short = lambda k, n: (humanize(str(data.get(k) or "")).strip()[:n] or None)
+    return {
+        "stage": match or (stage[:40] or None),
+        "summary": short("summary", 900),
+        "next_step": short("next_step", 300),
+        "budget": short("budget", 80),
+        "timeline": short("timeline", 120),
+        "skills": ", ".join(_clean_list(data.get("skills"), 5, 30)) or None,
+        "action_items": "\n".join(_clean_list(data.get("action_items"), 4, 140)) or None,
+    }

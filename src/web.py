@@ -10,7 +10,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import poller
+from . import dashboard_web, poller
 from .config import config
 from .db import Draft, SessionLocal
 from .upwork_client import upwork
@@ -66,6 +66,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------- routes ----------
     def do_GET(self):
+        if dashboard_web.is_dashboard_request(self):
+            return dashboard_web.handle_get(self)
         url = urlparse(self.path)
         query = parse_qs(url.query)
         try:
@@ -150,6 +152,8 @@ class Handler(BaseHTTPRequestHandler):
                           "The agent can now read new client messages and prepare drafts. You can close this tab.")
 
     def do_POST(self):
+        if dashboard_web.is_dashboard_request(self):
+            return dashboard_web.handle_post(self)
         url = urlparse(self.path)
         if url.path == "/upwork/finish":
             try:
