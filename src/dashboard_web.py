@@ -316,7 +316,6 @@ a.kpi:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(20,20,43,.08)}
 .btn:hover{border-color:#cfc6ff}.btn.up{background:#14a800;border-color:#14a800;color:#fff}.btn.up:hover{background:#108a00}
 .btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}.btn.pri:hover{background:var(--brand2)}
 .back{color:var(--brand2);font-weight:600;display:inline-block;margin-bottom:14px;font-size:13px}
-.det{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
 .brief p{margin:0 0 12px}.lbl{font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
 .nextb{background:var(--brand-soft);border-radius:11px;padding:11px 13px;color:#2c2463;margin-bottom:4px}
 .facts div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #ececf3;font-size:13px}
@@ -343,12 +342,56 @@ textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 4px #6a4ff01
 .login input:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 4px #6a4ff01a}
 .login button{width:100%;padding:11px;border:0;border-radius:11px;background:var(--brand);color:#fff;font:inherit;font-weight:700;cursor:pointer;transition:background .15s}
 .login button:hover{background:var(--brand2)}.err{color:var(--late);font-size:13px;margin-bottom:12px;background:#fef2f2;padding:8px 11px;border-radius:9px}
-@media(max-width:1180px){.kpis{grid-template-columns:repeat(3,1fr)}.cols,.det{grid-template-columns:1fr}}
-@media(max-width:860px){.app{display:block}.side{position:static;width:auto;height:auto;flex-direction:row;align-items:center;padding:10px 12px;gap:4px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
-.logo{padding:0 8px 0 4px}.logo span,.side .foot,.nav .ic{display:none}.nav a{padding:8px 10px}.nav{display:flex;gap:2px}.nav a{margin:0;white-space:nowrap}
-.head,.body{padding-left:16px;padding-right:16px}.gsearch{margin:0;width:100%}.gsearch input{width:100%}
-.kpis{grid-template-columns:repeat(2,1fr)}.rows .item{flex-wrap:wrap}.rows .st{width:auto;flex-direction:row}.rows .mid{flex-basis:100%;order:3}
-.msg{max-width:94%}.seg{margin-left:0}}
+.main>.head,.main>.body{max-width:1640px}
+.det{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start;
+grid-template-areas:"brief chat" "facts chat" "notes chat" ". chat";grid-template-rows:auto auto auto 1fr}
+.det>.card{margin:0;min-width:0}.a-brief{grid-area:brief}.a-facts{grid-area:facts}.a-notes{grid-area:notes}.a-chat{grid-area:chat}
+.mout{display:none}
+.rows .tm{width:70px}
+@media(hover:none){a.kpi:hover,.bc:hover{transform:none}}
+/* laptops and tablets */
+@media(max-width:1180px){
+ .kpis{grid-template-columns:repeat(6,1fr)}.kpis>*{grid-column:span 2}.kpis>:nth-child(-n+2){grid-column:span 3}
+ .cols{grid-template-columns:1fr}
+ .det{grid-template-columns:minmax(0,1fr);grid-template-areas:"brief" "chat" "facts" "notes";grid-template-rows:none}
+}
+@media(max-width:1024px){.side{width:200px}.head,.body{padding-left:22px;padding-right:22px}
+ .rows .mid{flex:1.2}.rows .st{width:160px}}
+/* tablets portrait and phones: top bar instead of sidebar */
+@media(max-width:860px){
+ .app{display:block}
+ .side{position:sticky;top:0;z-index:20;width:auto;height:auto;flex-direction:row;align-items:center;gap:4px;
+  padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);
+  scrollbar-width:none;background:rgba(255,255,255,.94);backdrop-filter:saturate(1.6) blur(10px)}
+ .side::-webkit-scrollbar{display:none}
+ .logo{padding:0 6px 0 2px;flex:none}.logo img{height:22px}.logo span,.side .foot,.nav .ic{display:none}
+ .nav{display:flex;gap:2px;flex:none}.nav a{margin:0;white-space:nowrap;padding:7px 10px;font-size:13.5px}
+ .mout{display:flex;margin-left:auto;flex:none;padding:7px 6px;color:var(--mut)}
+ .head{padding:18px 16px 4px}.head h1{font-size:20px}.body{padding:12px 16px 32px}
+ .gsearch{margin:0;width:100%}.gsearch input{width:100%;font-size:16px}
+ .rows .item{display:grid;grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"av t tm" "av st st" "av mid mid";column-gap:12px;row-gap:6px}
+ .rows .item>.av{grid-area:av}.rows .item>.t{grid-area:t;min-width:0}.rows .item>.tm{grid-area:tm;width:auto}
+ .rows .item>.st{grid-area:st;width:auto;flex-direction:row;flex-wrap:wrap}.rows .item>.mid{grid-area:mid;min-width:0}
+ .board{scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 10px;scroll-padding:16px}
+ .colm{flex:0 0 min(300px,82vw);scroll-snap-align:start}
+ .hero .acts{margin-left:0;width:100%}.hero .acts .btn{flex:1;justify-content:center}
+ .msg{max-width:94%}.seg{margin-left:0}
+ textarea{font-size:16px}
+}
+/* phones */
+@media(max-width:600px){
+ .kpis{grid-template-columns:1fr 1fr;gap:10px}.kpis>*,.kpis>:nth-child(-n+2){grid-column:span 1}.kpis>:first-child{grid-column:span 2}
+ .kpi{padding:13px 14px}.kpi b{font-size:22px}
+ .card>h2{flex-wrap:wrap;padding:13px 14px 11px}.card>h2 .hint{display:none}
+ .item{padding:12px 14px;flex-wrap:wrap}.item .r{flex-basis:100%;text-align:left;padding-left:48px;margin-top:-4px}
+ .rows .item .r{padding:0;margin:0;flex-basis:auto}
+ .pipe a{grid-template-columns:minmax(0,1fr) 70px 24px;padding:7px 14px}
+ .pad{padding:14px}.chat{padding:14px 12px}.msg .bb{padding:9px 11px}
+ .hero{gap:12px}.hero h1{font-size:20px}.av.lg{width:44px;height:44px;font-size:16px}
+ .bar{gap:6px}.chip{padding:5px 10px;font-size:12.5px}
+ .login{margin:8vh 16px;padding:24px}
+}
+@media(max-width:360px){.side{gap:0;padding-left:8px;padding-right:6px}.nav a{padding:6px 6px;font-size:12.5px;gap:5px}.logo{padding:0 4px 0 0}.logo img{height:18px}.nav .cnt{padding:0 5px;font-size:10.5px}.mout{padding:6px 2px}}
 """
 
 ICONS = {"overview": "◎", "clients": "◆", "hiring": "✦"}
@@ -380,12 +423,12 @@ def page(title, body, user=None, active=None, refresh=False):
                   if dashboard_sync.last_sync_at else "starting…")
         shell = (f'<div class="app"><aside class="side"><a class="logo" href="/"><img src="/logo.png" alt="IFA">'
                  f'<span>Upwork</span></a><nav class="nav">{nav}</nav>'
-                 f'<div class="foot"><div class="sync"><i></i>Synced {e(synced)}</div>'
+                 f'<a class="mout" href="/logout" title="Log out" aria-label="Log out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></a><div class="foot"><div class="sync"><i></i>Synced {e(synced)}</div>'
                  f'Signed in as <b>{e(user.title())}</b> · <a href="/logout">Log out</a></div></aside>'
                  f'<main class="main">{body}</main></div>')
     meta_refresh = '<meta http-equiv="refresh" content="60">' if refresh else ""
     return (f"<!doctype html><html lang=en><head><meta charset=utf-8>"
-            f"<meta name=viewport content='width=device-width,initial-scale=1'>{meta_refresh}"
+            f"<meta name=viewport content='width=device-width,initial-scale=1,viewport-fit=cover'><meta name=theme-color content='#ffffff'>{meta_refresh}"
             f"<meta name=robots content=noindex><title>{e(title)}</title>"
             f"<link rel=icon type=image/png href=/favicon.png><link rel=apple-touch-icon href=/apple-touch-icon.png>"
             f"<style>{CSS}</style></head><body>{shell}</body></html>")
@@ -394,7 +437,7 @@ def page(title, body, user=None, active=None, refresh=False):
 def header(title, sub="", q=""):
     return (f'<div class="head"><div><h1>{e(title)}</h1><div class="sub2">{sub}</div></div>'
             f'<form class="gsearch" method="get" action="/search">'
-            f'<input name="q" value="{e(q)}" placeholder="Search clients, candidates, messages…"></form></div>')
+            f'<input name="q" value="{e(q)}" placeholder="Search people, jobs, messages…"></form></div>')
 
 
 def login_page(error=""):
@@ -550,12 +593,12 @@ def _list_rows(rooms, show_tag=False):
         who = "IFA" if r.last_from_us else (r.last_sender or "Them").split()[0]
         meta = " · ".join(x for x in (e(r.budget), e(r.timeline)) if x)
         out.append(f"""<a class="item" href="/c/{quote(r.room_id)}">{avatar(r.contact or r.name)}
- <div class="t" style="flex:1"><div class="nm">{e(r.contact or r.name or "Unknown")}{'<span class="dot" title="Unread on Upwork"></span>' if r.unread else ""}
+ <div class="t"><div class="nm">{e(r.contact or r.name or "Unknown")}{'<span class="dot" title="Unread on Upwork"></span>' if r.unread else ""}
    {f'<span class="tag {e(r.inbox)}">{e(INBOX_LABELS.get(r.inbox, r.inbox))}</span>' if show_tag else ""}</div>
    <div class="ds">{e(r.topic or "No job title")}</div>{f'<div class="ds">{meta}</div>' if meta else ""}</div>
  <div class="mid"><div class="snip"><b>{e(who)}:</b> {e(r.last_message)}</div><div class="ds">{e(r.summary or "")}</div></div>
  <div class="st">{stage_badge(r.stage)}{wait_pill(r)}</div>
- <div class="r" style="width:70px">{e(ago(r.last_message_at))}</div></a>""")
+ <div class="r tm">{e(ago(r.last_message_at))}</div></a>""")
     return "".join(out)
 
 
@@ -684,13 +727,12 @@ def room_page(user, room_id):
    <a class="btn up" href="{upwork_link(r.room_id)}" target="_blank" rel="noopener">Open in Upwork ↗</a></div>
 </div>
 <div class="det">
- <div>
-  <div class="card"><h2>✦ AI brief</h2><div class="pad brief">
+  <div class="card a-brief"><h2>✦ AI brief</h2><div class="pad brief">
    <div class="lbl">Summary</div><p>{e(r.summary or "The AI summary is being prepared. Check back in a few minutes.")}</p>
    <div class="lbl">Next step</div><div class="nextb">{e(r.next_step or "–")}</div>
    {f'<div class="lbl" style="margin-top:12px">Open to-dos</div><ul class="todo">{todos}</ul>' if todos else ""}
   </div></div>
-  <div class="card"><h2>Key facts</h2><div class="pad facts">
+  <div class="card a-facts"><h2>Key facts</h2><div class="pad facts">
    <div><span>Budget / rate</span><b>{e(r.budget or "Not mentioned")}</b></div>
    <div><span>Timeline</span><b>{e(r.timeline or "Not mentioned")}</b></div>
    <div><span>First contact</span><b>{e(when(r.first_message_at))}</b></div>
@@ -699,14 +741,13 @@ def room_page(user, room_id):
    <div><span>Last reply from</span><b>{"IFA" if r.last_from_us else e(r.last_sender or "Them")}</b></div>
    {f'<div class="skw"><span>Skills</span><div class="skills" style="margin-top:6px">{skills}</div></div>' if skills else ""}
   </div></div>
-  <div class="card" id="notes"><h2>📝 Team notes <span class="n">{len(notes)}</span>
+  <div class="card a-notes" id="notes"><h2>📝 Team notes <span class="n">{len(notes)}</span>
     <span class="hint" style="font-weight:500">internal, never sent to Upwork</span></h2><div class="pad">
    <form method="post" action="/c/{quote(room_id)}/notes"><input type="hidden" name="csrf" value="{token}">
     <textarea name="text" maxlength="4000" required placeholder="Add a note for the team about this {noun}…"></textarea>
     <div style="text-align:right;margin:8px 0 12px"><button class="btn pri">Save note</button></div></form>
    {note_html}</div></div>
- </div>
- <div class="card"><h2>Conversation <span class="n">{len(msgs)} messages</span>
+ <div class="card a-chat"><h2>Conversation <span class="n">{len(msgs)} messages</span>
    <span class="hint" style="margin-left:auto;font-weight:500">read-only · reply from Upwork</span></h2>
    <div class="chat">{chat}<div id="end"></div></div></div>
 </div></div>"""
