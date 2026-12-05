@@ -32,7 +32,7 @@ if ! grep -qx "$GROQ_MODEL" <<<"$MODELS"; then
   exit 1
 fi
 echo "   $GROQ_MODEL is available"
-SUMMARY_MODEL=$(grep -E '^SUMMARY_MODEL=' .env | cut -d= -f2- | tr -d '"\r'); SUMMARY_MODEL=${SUMMARY_MODEL:-llama-3.1-8b-instant}
+SUMMARY_MODEL=$(grep -E '^SUMMARY_MODEL=' .env | cut -d= -f2- | tr -d '"\r' || true); SUMMARY_MODEL=${SUMMARY_MODEL:-llama-3.1-8b-instant}
 grep -qx "$SUMMARY_MODEL" <<<"$MODELS" && echo "   $SUMMARY_MODEL is available (dashboard summaries)" \
   || echo "   !! $SUMMARY_MODEL not available on this Groq account; set SUMMARY_MODEL in .env (dashboard summaries only)"
 
